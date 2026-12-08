@@ -12,6 +12,10 @@ HEADINGS = ('Shrnutí hlavních bodů', 'Co nenajdete v prezentaci', 'Důležit�
 AI_NOTICE = 'Upozornění: Tento dokument byl vytvořen s podporou umělé inteligence na základě slajdů a výkladu vyučujícího. Může obsahovat chyby nebo nepřesnosti. Bez doprovodných slajdů mohou být některé části nejasné nebo zavádějící.'
 LEGACY_AI_NOTICE = AI_NOTICE.replace('Tento dokument byl vytvořen', 'Toto shrnutí bylo vytvořeno')
 EMPTY_EXTRA = 'V přednášce nezazněla žádná významná témata nad rámec prezentace.'
+REFERENCE = re.compile(
+    r'\[\[([1-9][0-9]*)\]\]\(<'
+    r'((?i:https?://|ftp://|mailto:)[^\s<>`\\]+)>\) (.+)'
+)
 ASSETS = Path(__file__).resolve().parent.parent / 'assets'
 
 
@@ -52,13 +56,22 @@ def parse_summary(text, *, headings=HEADINGS, ai_notice=AI_NOTICE, empty_extra=E
         if section == 1 and blocks[-1][0] == 'plain':
             raise ValueError('Větu o chybějících doplněních nelze kombinovat se seznamem.')
         pattern = r'(\d+)\. \*\*([^*]+)\*\* - (.+)' if section < 2 else r'(-) \*\*([^*]+)\*\* - (.+)'
-        match = re.fullmatch(pattern, line)
+        reference = REFERENCE.fullmatch(line) if section == 3 else None
+        match = reference or re.fullmatch(pattern, line)
         if not match:
+            if section == 3:
+                raise ValueError(f'Řádek {lineno}: očekávám číslovaný odkaz s popiskem.')
             raise ValueError(f'Řádek {lineno}: očekávám jednu položku ve tvaru číslo/odrážka, **název** - text.')
-        label, title, explanation = match.groups()
+        if reference:
+            number, explanation, title = reference.groups()
+            if number != str(count + 1):
+                raise ValueError(f'Řádek {lineno}: odkazy číslujte od [1] bez mezer.')
+            label = f'[{number}]'
+        else:
+            label, title, explanation = match.groups()
         if section < 2 and int(label) != count + 1:
             raise ValueError(f'Řádek {lineno}: číslování musí postupovat od 1 bez mezer.')
-        if section == 3 and not re.fullmatch(r'(?:[A-Za-z][A-Za-z0-9+.-]*://|mailto:|www\.)[^\s<>`\\]+', explanation):
+        if section == 3 and not reference and not re.fullmatch(r'(?:[A-Za-z][A-Za-z0-9+.-]*://|mailto:|www\.)[^\s<>`\\]+', explanation):
             raise ValueError(f'Řádek {lineno}: za popiskem očekávám samotnou URL.')
         for value in (title,) if section == 3 else (title, explanation):
             if value != value.strip() or re.search(r'[*_`$<>|\\]|\[[^\]]*\]\(|!\[', value):
@@ -71,7 +84,10 @@ def parse_summary(text, *, headings=HEADINGS, ai_notice=AI_NOTICE, empty_extra=E
             if key in terms:
                 raise ValueError(f'Duplicitní pojem: {title}')
             terms.add(key)
-        blocks.append(('item', label + '.' if section < 2 else '•', title, explanation))
+        if reference:
+            blocks.append(('reference', label, title, explanation))
+        else:
+            blocks.append(('item', label + '.' if section < 2 else '•', title, explanation))
         count += 1
     # The links section is present only when the slides contain links.
     if section < 2 or not count:
@@ -82,7 +98,7 @@ def parse_summary(text, *, headings=HEADINGS, ai_notice=AI_NOTICE, empty_extra=E
 def verify_pdf(path, blocks):
     from pypdf import PdfReader
     reader = PdfReader(path)
-    pages = []
+    pages, links = [], []
     for number, page in enumerate(reader.pages, 1):
         # The renderer adds the page number as the final text object.
         text = page.extract_text().rstrip()
@@ -92,15 +108,26 @@ def verify_pdf(path, blocks):
         if not text.strip():
             raise ValueError('PDF obsahuje prázdnou stranu.')
         pages.append(text)
+        for annotation in page.get('/Annots', ()):
+            action = annotation.get_object().get('/A', {})
+            if action.get('/S') == '/URI':
+                links.append(action['/URI'])
     normalize = lambda value: re.sub(r'\s+', '', value)
     actual = normalize('\n'.join(pages))
     cursor = 0
     for kind, label, title, explanation in blocks:
-        expected = title if kind != 'item' else title + ' - ' + explanation
+        expected = title
+        if kind == 'item':
+            expected += ' - ' + explanation
+        elif kind == 'reference':
+            expected = label + ' ' + title
         position = actual.find(normalize(expected), cursor)
         if position < 0:
             raise ValueError(f'V PDF chybí nebo je změněn text: {title}')
         cursor = position + len(normalize(expected))
+    expected_links = [url for kind, _, _, url in blocks if kind == 'reference']
+    if links != expected_links:
+        raise ValueError('Cíle klikacích odkazů v PDF neodpovídají Markdownu.')
     return len(reader.pages)
 
 
@@ -119,8 +146,12 @@ def render(blocks, output):
         pdfmetrics.registerFont(TTFont(face, str(ASSETS / style[key])))
     pdfmetrics.registerFontFamily('Summary', normal='Summary', bold='Summary-Bold', italic='Summary-Italic')
     for kind, label, title, explanation in blocks:
-        title_face = {'heading': 'Summary-Bold', 'item': 'Summary-Bold', 'plain': 'Summary', 'notice': 'Summary-Italic'}[kind]
-        for face, value in [(title_face, title), ('Summary', explanation)]:
+        title_face = {'heading': 'Summary-Bold', 'item': 'Summary-Bold', 'plain': 'Summary', 'notice': 'Summary-Italic', 'reference': 'Summary'}[kind]
+        visible = label + ' ' + title if kind == 'reference' else title
+        values = [(title_face, visible)]
+        if kind == 'item':
+            values.append(('Summary', explanation))
+        for face, value in values:
             chars = pdfmetrics.getFont(face).face.charToGlyph
             missing = [c for c in value if ord(c) not in chars]
             if missing:
@@ -132,6 +163,9 @@ def render(blocks, output):
                           bulletFontSize=style['body_size_pt'], allowWidows=0, allowOrphans=0)
     plain = ParagraphStyle('plain', parent=body, leftIndent=0)
     notice = ParagraphStyle('notice', parent=plain, fontName='Summary-Italic')
+    reference_style = ParagraphStyle('reference', parent=plain,
+                                     fontSize=style['reference_size_pt'], leading=style['reference_leading_pt'],
+                                     spaceAfter=style['reference_space_after_pt'])
     heading = ParagraphStyle('heading', fontName='Summary-Bold', fontSize=style['heading_size_pt'],
                              leading=style['heading_leading_pt'], spaceBefore=style['heading_space_before_pt'],
                              spaceAfter=style['heading_space_after_pt'], keepWithNext=True,
@@ -142,6 +176,10 @@ def render(blocks, output):
             story.append(Paragraph(html.escape(title), heading))
         elif kind in ('plain', 'notice'):
             story.append(Paragraph(html.escape(title), notice if kind == 'notice' else plain))
+        elif kind == 'reference':
+            target = html.escape(explanation, quote=True)
+            content = f'<link href="{target}"><u>{label}</u></link> {html.escape(title)}'
+            story.append(Paragraph(content, reference_style))
         else:
             content = '<b>' + html.escape(title) + '</b> - ' + html.escape(explanation)
             story.append(KeepTogether([Paragraph(content, body, bulletText=label)]))

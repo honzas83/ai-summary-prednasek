@@ -96,13 +96,30 @@ class RendererTests(unittest.TestCase):
             renderer.render(blocks, pdf)
             self.assertEqual(renderer.verify_pdf(pdf, blocks), 1)
 
+    def test_numbered_references_are_compact_and_keep_their_targets(self):
+        from pypdf import PdfReader
+        url = 'https://example.org/osl(1)?chapter=3&format=xml#network'
+        description = 'Příručka k nastavení sítě, která vysvětluje filtrování na rozhraní.'
+        text = summary() + f'\n# Odkazy\n\n[[1]](<{url}>) {description}\n'
+        blocks = renderer.parse_summary(text)
+        self.assertEqual(blocks[-1], ('reference', '[1]', description, url))
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'links.pdf'
+            renderer.render(blocks, pdf)
+            self.assertEqual(renderer.verify_pdf(pdf, blocks), 1)
+            reader = PdfReader(pdf)
+            self.assertNotIn(url, reader.pages[0].extract_text())
+            self.assertEqual(reader.pages[0]['/Annots'][0].get_object()['/A']['/URI'], url)
+
     def test_slide_links_section_is_omitted_when_empty(self):
         text = summary()
         self.assertEqual([block[2] for block in renderer.parse_summary(text) if block[0] == 'heading'],
                          list(renderer.HEADINGS[:3]))
         heading = text + '\n# Odkazy\n\n'
         for invalid in ('', 'Prezentace neobsahuje žádné odkazy.',
-                        '- **Dokumentace** - [odkaz](https://example.org/)'):
+                        '- **Dokumentace** - [odkaz](https://example.org/)',
+                        '[[2]](<https://example.org/>) Dokumentace.',
+                        '[[1]](<file:///private.txt>) Místní soubor.'):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 renderer.parse_summary(heading + invalid)
 
@@ -128,7 +145,7 @@ class RendererTests(unittest.TestCase):
 
 # Links
 
-- **Network documentation** - https://example.org/networks
+[[1]](<https://example.org/networks>) Network documentation for the routing example.
 '''
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)

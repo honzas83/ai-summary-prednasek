@@ -56,14 +56,16 @@ Výstup je čistý Markdown v jazyce výkladu v UTF-8 bez YAML frontmatteru, tit
 ```markdown
 # Odkazy
 
-- **Dokumentace k rozhraní probíranému v přednášce** - https://example.com/api/v1
+[[1]](<https://example.com/api/v1>) Referenční dokumentace API v1 s příklady autentizace a chybových odpovědí probíraných ve výkladu o REST.
 
-- **Ukázková data k cvičení** - https://example.org/data
+[[2]](<https://example.org/data>) Ukázková data o spotřebě energie, na kterých cvičení předvádí agregaci po hodinách.
 ```
 
 - Projdi celé PDF prezentace včetně viditelných URL a cílů klikacích odkazů na slajdech.
-- Použij odrážkový seznam. Každou URL uveď jednou v pořadí prvního výskytu na slajdech. Na stejném slajdu použij běžné pořadí čtení.
-- Do tučného názvu napiš krátký popisek, který vysvětluje, kam odkaz vede nebo k čemu v prezentaci slouží. Za spojovníkem uveď samotnou URL včetně případných parametrů a fragmentu.
+- Každou URL uveď jednou v pořadí prvního výskytu na slajdech. Na stejném slajdu použij běžné pořadí čtení.
+- Každý odkaz zapiš na jeden zdrojový řádek jako `[[1]](<URL>) Popisek.` Čísla od `[1]` tvoří klikací text. Za číslem následuje prostý popisek bez odrážky a tučného písma. Mezi položkami nech v Markdownu prázdný řádek. Do cíle odkazu vlož úplnou adresu včetně parametrů a fragmentu.
+- Popisek má dát smysl i bez slajdu. Pojmenuj konkrétní dokument, studii, repozitář nebo jiný zdroj, stručně řekni, co čtenář v cíli najde, a pokud to podklady objasňují, připoj vazbu k tématu výkladu. U studie samotní autoři a rok nestačí. Použij dostupný název nebo téma podle slajdu, přepisu či ověřených metadat zdroje. Když podklady poskytují pouze omezený kontext, popiš doloženou souvislost se slajdem.
+- Pokud odkaz přímo doplňuje konkrétní bod ve shrnutí, můžeš za příslušnou větu přidat jeho číslo, například `[2]`. Číslo musí odpovídat položce v sekci odkazů.
 - Pokud prezentace neobsahuje žádné URL, vynech celou sekci včetně nadpisu.
 
 ## Jazyk a typografie
@@ -77,19 +79,19 @@ Výstup je čistý Markdown v jazyce výkladu v UTF-8 bez YAML frontmatteru, tit
 ## Povolené prvky Markdownu
 
 - Pouze předepsané nadpisy první úrovně ve stanoveném pořadí.
-- První dvě sekce používají jednoúrovňové číslované seznamy od 1, třetí a čtvrtá odrážky `-`.
-- Každá položka zabírá jeden zdrojový řádek a má přesný tvar `1. **Název** - Text` nebo `- **Pojem** - Definice`. Vysvětlení je prostý text, bez dalšího formátování.
+- První dvě sekce používají jednoúrovňové číslované seznamy od 1, třetí odrážky `-` a čtvrtá samostatné řádky s klikacími čísly.
+- Každá položka seznamu zabírá jeden zdrojový řádek a má přesný tvar `1. **Název** - Text` nebo `- **Pojem** - Definice`. Vysvětlení je prostý text, bez dalšího formátování.
 - Mezi položkami a za nadpisy je prázdný řádek. Výjimkami ze seznamového obsahu jsou předepsané upozornění za prvním nadpisem a předepsaná věta pro přednášku bez doplnění. Tyto odstavce odděl prázdnými řádky.
-- Nepoužívej další nadpisy, tabulky, vnořené seznamy, kurzívu mimo předepsané upozornění, další tučné úseky, inline kód, kódové bloky, obrázky, HTML, LaTeX, matematickou sazbu, frontmatter ani Markdown odkazy. URL zapisuj prostým textem.
+- Nepoužívej další nadpisy, tabulky, vnořené seznamy, kurzívu mimo předepsané upozornění, další tučné úseky, inline kód, kódové bloky, obrázky, HTML, LaTeX, matematickou sazbu, ani frontmatter. Markdown odkazy používej v sekci „Odkazy“ pro klikací čísla.
 - Rezervované znaky pro nepovolené formátování (`*`, `_`, zpětný apostrof, `$`, `<`, `>`, `|` a zpětné lomítko) nepiš do názvů ani vysvětlení. V sekci „Odkazy“ jsou znaky jako podtržítko nebo dolar povolené uvnitř samotné URL. Mimo URL jsou hvězdičky povolené pouze ve vyznačení úvodního tučného názvu a kurzívy celého předepsaného upozornění. Například příkaz iptables -L piš prostě a nerovnost vyjádři slovně.
 
 ## PDF
 
-PDF vzniká výhradně skriptem `scripts/render_summary.py` z hotového Markdownu. Pevnou sazbu určuje `assets/pdf-style.json` a přibalené fonty DejaVu Sans: A4, okraje 22 mm, základní písmo 11 bodů, řádkování 15 bodů, černý text a číslování stran. Zachovej všechny sekce z Markdownu, seznamy a tučné názvy, bez titulní strany a obsahu. Nepřidávej vlastní styl ani náhradní převodník.
+PDF vzniká výhradně skriptem `scripts/render_summary.py` z hotového Markdownu. Pevnou sazbu určuje `assets/pdf-style.json` a přibalené fonty DejaVu Sans: A4, okraje 22 mm, základní písmo 11 bodů, řádkování 15 bodů, černý text a číslování stran. Zachovej všechny sekce z Markdownu, seznamy a tučné názvy. Odkazy vysázej základním řezem v 9 bodech s řádkováním 12 bodů a mezerou 3 body za položkou. Číslo zůstává klikací a podtržené. Nepřidávej vlastní styl ani náhradní převodník.
 
 Při českém výkladu použij texty z ukázek přesně. U ostatních jazyků přelož nadpisy, celé upozornění na AI a větu pro přednášku bez doplnění. Stejná znění předej rendereru volbou `--labels` s dočasným JSON souborem v UTF-8. Klíč `headings` obsahuje čtyři přeložené názvy ve stanoveném pořadí, bez značky `#`, i když se čtvrtá sekce vynechává. Klíče `ai_notice` a `empty_extra` obsahují příslušné přeložené texty bez Markdown značek.
 
-Skript ověřuje formát vstupu, čitelnost PDF a přítomnost textu ve správném pořadí. Úplnost obsahu a vzhled všech stran dále ověř podle skillu `$pdf`. Změny společného vzhledu patří do skillu, ne do jednotlivého běhu.
+Skript ověřuje formát vstupu, čitelnost PDF, přítomnost textu ve správném pořadí a cíle klikacích odkazů. Úplnost obsahu a vzhled všech stran dále ověř podle skillu `$pdf`. Změny společného vzhledu patří do skillu, ne do jednotlivého běhu.
 
 ## Volitelný DOCX
 
