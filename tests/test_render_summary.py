@@ -111,6 +111,24 @@ class RendererTests(unittest.TestCase):
             self.assertNotIn(url, reader.pages[0].extract_text())
             self.assertEqual(reader.pages[0]['/Annots'][0].get_object()['/A']['/URI'], url)
 
+    def test_named_reference_displays_and_links_the_full_url_even_when_wrapped(self):
+        from pypdf import PdfReader
+        url = 'https://example.org/data(' + 'segment_' * 45 + ')?view=raw&size=full#details'
+        name = 'Data ze síťového měření'
+        description = 'Podklady k příkladu filtrování na rozhraní.'
+        text = summary() + f'\n# Odkazy\n\n[[1]](<{url}>) **{name}** - {description} <{url}>\n'
+        blocks = renderer.parse_summary(text)
+        self.assertEqual(blocks[-1], ('named_reference', '[1]', name, (description, url)))
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'links.pdf'
+            renderer.render(blocks, pdf)
+            self.assertEqual(renderer.verify_pdf(pdf, blocks), 1)
+            page = PdfReader(pdf).pages[0]
+            self.assertIn(url, ''.join(page.extract_text().split()))
+            targets = [annot.get_object()['/A']['/URI'] for annot in page['/Annots']]
+            self.assertGreater(len(targets), 2)
+            self.assertEqual(set(targets), {url})
+
     def test_slide_links_section_is_omitted_when_empty(self):
         text = summary()
         self.assertEqual([block[2] for block in renderer.parse_summary(text) if block[0] == 'heading'],
@@ -119,7 +137,9 @@ class RendererTests(unittest.TestCase):
         for invalid in ('', 'Prezentace neobsahuje žádné odkazy.',
                         '- **Dokumentace** - [odkaz](https://example.org/)',
                         '[[2]](<https://example.org/>) Dokumentace.',
-                        '[[1]](<file:///private.txt>) Místní soubor.'):
+                        '[[1]](<file:///private.txt>) Místní soubor.',
+                        '[[1]](<https://example.org/>) **Popisek** - Text. <https://example.com/>',
+                        '[[1]](<https://example.org/>) **Popisek** - Text <https://example.org/>'):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 renderer.parse_summary(heading + invalid)
 
@@ -145,7 +165,7 @@ class RendererTests(unittest.TestCase):
 
 # Links
 
-[[1]](<https://example.org/networks>) Network documentation for the routing example.
+[[1]](<https://example.org/networks>) **Network Documentation** - The reference for the routing example. <https://example.org/networks>
 '''
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)

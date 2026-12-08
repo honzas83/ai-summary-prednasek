@@ -82,7 +82,7 @@ Markdown obsahuje tři povinné části a podle obsahu slajdů čtvrtou.
 1. `Shrnutí hlavních bodů`
 2. `Co nenajdete v prezentaci`
 3. `Důležité pojmy`
-4. `Odkazy` pouze u prezentací, které obsahují URL. Klikací čísla `[1]`, `[2]` mají popisky, které vystihují obsah zdroje a jeho vazbu na výklad. Pořadí odpovídá prvnímu výskytu na slajdech. V PDF mají položky odkazů velikost 9 bodů.
+4. `Odkazy` pouze u prezentací, které obsahují URL. Za klikacím číslem následuje tučný název ze slajdů nebo původní název zdroje, stručný popisek a plná klikací URL. Pořadí odpovídá prvnímu výskytu na slajdech. V PDF mají položky odkazů velikost 9 bodů.
 
 Názvy sekcí, jejich obsah a upozornění na AI jsou v jazyce výkladu. Hned za prvním nadpisem je kurzívou upozornění na použití AI, možné chyby a potřebu doprovodných slajdů. Na výslovné vyžádání vzniká navíc `<název-prezentace>.summary.docx` se stejným obsahem; jeho vytvoření a vizuální ověření zajišťuje skill `$documents`.
 
@@ -102,7 +102,7 @@ Pro jiný jazyk než češtinu předejte volbou `--labels` dočasný JSON s pře
 
 Skript odmítne existující cílový soubor. Pro povolenou náhradu nejprve vytvořte a vizuálně ověřte nové PDF pod dočasným názvem. Při chybě převodu nevzniká alternativně stylovaný dokument.
 
-Markdown má omezený formát: předepsané nadpisy, číslované seznamy či odrážky a pouze úvodní tučný název položky a kurzívu předepsaného upozornění. Každá položka zabírá jeden zdrojový řádek. Sekce odkazů používá samostatné řádky s klikacím číslem a popiskem. Přesná pravidla uvádí [specifikace výstupu](references/specifikace-vystupu.md).
+Markdown má omezený formát: předepsané nadpisy, číslované seznamy či odrážky a pouze úvodní tučný název položky a kurzívu předepsaného upozornění. Každá položka zabírá jeden zdrojový řádek. Sekce odkazů používá samostatné řádky s klikacím číslem, tučným názvem, popiskem a plnou klikací URL. Přesná pravidla uvádí [specifikace výstupu](references/specifikace-vystupu.md).
 
 Renderer lze ověřit pomocí standardního unittest ze stejného runtime:
 
