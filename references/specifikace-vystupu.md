@@ -1,6 +1,6 @@
 # Specifikace studijního shrnutí
 
-Výstup je čistý český Markdown v UTF-8 bez YAML frontmatteru, titulní strany, úvodu, závěru a poznámek o procesu kromě níže předepsaného upozornění na AI. Použij právě tři níže uvedené nadpisy první úrovně a v tomto pořadí.
+Výstup je čistý Markdown v jazyce výkladu v UTF-8 bez YAML frontmatteru, titulní strany, úvodu, závěru a poznámek o procesu kromě níže předepsaného upozornění na AI. Použij první tři níže uvedené nadpisy první úrovně v předepsaném pořadí. Čtvrtý nadpis přidej jen u prezentace s URL. České ukázky vymezují význam a strukturu pro všechny jazyky.
 
 ## 1. Shrnutí hlavních bodů
 
@@ -14,7 +14,7 @@ Výstup je čistý český Markdown v UTF-8 bez YAML frontmatteru, titulní stra
 2. **Další téma** - Vysvětlení v pořadí, v jakém zaznělo na přednášce.
 ```
 
-- Hned za první nadpis vlož přesné upozornění z ukázky jako jeden odstavec celý kurzívou, uzavřený do jedné dvojice hvězdiček podle ukázky. Uveď je právě jednou, před první položkou seznamu.
+- Hned za první nadpis vlož upozornění z ukázky v jazyce výkladu jako jeden odstavec celý kurzívou, uzavřený do jedné dvojice hvězdiček podle ukázky. Uveď je právě jednou, před první položkou seznamu.
 - Použij číslovaný seznam.
 - Zahrň všechna podstatná témata aktuálního výkladu, ne každou odbočku nebo výplňovou větu.
 - Každý bod začíná krátkým tučně formátovaným pojmem nebo názvem tématu.
@@ -33,7 +33,7 @@ Výstup je čistý český Markdown v UTF-8 bez YAML frontmatteru, titulní stra
 - Porovnávej s celým aktuálním PDF, nejen s názvy slajdů.
 - Za chybějící nepovažuj pouhé rozvedení, příklad nebo jiné slovní vyjádření téhož bodu ze slajdů, pokud nepřináší významnou novou informaci.
 - Nezahrnuj drobnou konverzaci, přeřeknutí ani osobní údaje studentů.
-- Pokud žádný významný bod mimo slajdy není, napiš pod nadpis jedinou větu: `V přednášce nezazněla žádná významná témata nad rámec prezentace.`
+- Pokud žádný významný bod mimo slajdy není, napiš pod nadpis v jazyce výkladu větu odpovídající českému znění `V přednášce nezazněla žádná významná témata nad rámec prezentace.`
 
 ## 3. Důležité pojmy
 
@@ -47,30 +47,47 @@ Výstup je čistý český Markdown v UTF-8 bez YAML frontmatteru, titulní stra
 
 - Použij odrážkový seznam.
 - Seznam má být vyčerpávající pro aktuální slajdy a důležitý obsah aktuálního výkladu.
-- Řaď abecedně podle zobrazeného českého názvu nebo zkratky; nerozlišuj velikost písmen.
+- Řaď abecedně podle zobrazeného názvu nebo zkratky podle pravidel jazyka výkladu. Nerozlišuj velikost písmen.
 - Každý pojem uveď jednou. Synonyma a zkratky sluč, pokud tím neutrpí dohledatelnost.
 - Definice mají být stručné, samostatně srozumitelné a odpovídat významu použitému v přednášce.
 
+## 4. Odkazy
+
+```markdown
+# Odkazy
+
+- **Dokumentace k rozhraní probíranému v přednášce** - https://example.com/api/v1
+
+- **Ukázková data k cvičení** - https://example.org/data
+```
+
+- Projdi celé PDF prezentace včetně viditelných URL a cílů klikacích odkazů na slajdech.
+- Použij odrážkový seznam. Každou URL uveď jednou v pořadí prvního výskytu na slajdech. Na stejném slajdu použij běžné pořadí čtení.
+- Do tučného názvu napiš krátký popisek, který vysvětluje, kam odkaz vede nebo k čemu v prezentaci slouží. Za spojovníkem uveď samotnou URL včetně případných parametrů a fragmentu.
+- Pokud prezentace neobsahuje žádné URL, vynech celou sekci včetně nadpisu.
+
 ## Jazyk a typografie
 
-- Používej spisovnou češtinu s diakritikou.
+- Dodržuj pravopis jazyka výkladu včetně diakritiky.
 - Názvy produktů, protokolů a zkratky zachovej v oficiálním zápisu.
 - Mezi tučným názvem a vysvětlením používej běžný spojovník `-`.
-- Nepřidávej citace, zdrojové značky, časové kódy ani odkazy, pokud nejsou samy důležitou součástí probíraného obsahu.
-- Nepřidávej žádný text mimo tři sekce.
+- Mimo sekci „Odkazy“ uváděj citace, zdrojové značky, časové kódy a odkazy jen tehdy, když jsou důležitou součástí probíraného obsahu.
+- Všechen text patří do některé z předepsaných sekcí.
 
 ## Povolené prvky Markdownu
 
-- Pouze tři nadpisy první úrovně uvedené výše, v předepsaném pořadí.
-- První dvě sekce používají jednoúrovňové číslované seznamy od 1, třetí odrážky `-`.
+- Pouze předepsané nadpisy první úrovně ve stanoveném pořadí.
+- První dvě sekce používají jednoúrovňové číslované seznamy od 1, třetí a čtvrtá odrážky `-`.
 - Každá položka zabírá jeden zdrojový řádek a má přesný tvar `1. **Název** - Text` nebo `- **Pojem** - Definice`. Vysvětlení je prostý text, bez dalšího formátování.
-- Mezi položkami a za nadpisy je prázdný řádek. Výjimkami ze seznamového obsahu jsou předepsané upozornění za prvním nadpisem a prostá věta pro sekci bez doplnění. Oba odstavce odděl prázdnými řádky.
-- Nepoužívej další nadpisy, tabulky, vnořené seznamy, kurzívu mimo předepsané upozornění, další tučné úseky, inline kód, kódové bloky, obrázky, HTML, LaTeX, matematickou sazbu, frontmatter ani Markdown odkazy. Důležité URL mohou být prostým textem.
-- Rezervované znaky pro nepovolené formátování (`*`, `_`, zpětný apostrof, `$`, `<`, `>`, `|` a zpětné lomítko) nepiš do názvů ani vysvětlení. Hvězdičky jsou povolené pouze ve vyznačení úvodního tučného názvu a kurzívy celého předepsaného upozornění. Například příkaz iptables -L piš prostě a nerovnost vyjádři slovně.
+- Mezi položkami a za nadpisy je prázdný řádek. Výjimkami ze seznamového obsahu jsou předepsané upozornění za prvním nadpisem a předepsaná věta pro přednášku bez doplnění. Tyto odstavce odděl prázdnými řádky.
+- Nepoužívej další nadpisy, tabulky, vnořené seznamy, kurzívu mimo předepsané upozornění, další tučné úseky, inline kód, kódové bloky, obrázky, HTML, LaTeX, matematickou sazbu, frontmatter ani Markdown odkazy. URL zapisuj prostým textem.
+- Rezervované znaky pro nepovolené formátování (`*`, `_`, zpětný apostrof, `$`, `<`, `>`, `|` a zpětné lomítko) nepiš do názvů ani vysvětlení. V sekci „Odkazy“ jsou znaky jako podtržítko nebo dolar povolené uvnitř samotné URL. Mimo URL jsou hvězdičky povolené pouze ve vyznačení úvodního tučného názvu a kurzívy celého předepsaného upozornění. Například příkaz iptables -L piš prostě a nerovnost vyjádři slovně.
 
 ## PDF
 
-PDF vzniká výhradně skriptem `scripts/render_summary.py` z hotového Markdownu. Pevnou sazbu určuje `assets/pdf-style.json` a přibalené fonty DejaVu Sans: A4, okraje 22 mm, základní písmo 11 bodů, řádkování 15 bodů, černý text a číslování stran. Zachovej všechny tři sekce, seznamy a tučné názvy, bez titulní strany a obsahu. Nepřidávej vlastní styl ani náhradní převodník.
+PDF vzniká výhradně skriptem `scripts/render_summary.py` z hotového Markdownu. Pevnou sazbu určuje `assets/pdf-style.json` a přibalené fonty DejaVu Sans: A4, okraje 22 mm, základní písmo 11 bodů, řádkování 15 bodů, černý text a číslování stran. Zachovej všechny sekce z Markdownu, seznamy a tučné názvy, bez titulní strany a obsahu. Nepřidávej vlastní styl ani náhradní převodník.
+
+Při českém výkladu použij texty z ukázek přesně. U ostatních jazyků přelož nadpisy, celé upozornění na AI a větu pro přednášku bez doplnění. Stejná znění předej rendereru volbou `--labels` s dočasným JSON souborem v UTF-8. Klíč `headings` obsahuje čtyři přeložené názvy ve stanoveném pořadí, bez značky `#`, i když se čtvrtá sekce vynechává. Klíče `ai_notice` a `empty_extra` obsahují příslušné přeložené texty bez Markdown značek.
 
 Skript ověřuje formát vstupu, čitelnost PDF a přítomnost textu ve správném pořadí. Úplnost obsahu a vzhled všech stran dále ověř podle skillu `$pdf`. Změny společného vzhledu patří do skillu, ne do jednotlivého běhu.
 

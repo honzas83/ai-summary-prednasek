@@ -8,34 +8,42 @@ import re
 import tempfile
 import unicodedata
 
-HEADINGS = ('Shrnutí hlavních bodů', 'Co nenajdete v prezentaci', 'Důležité pojmy')
+HEADINGS = ('Shrnutí hlavních bodů', 'Co nenajdete v prezentaci', 'Důležité pojmy', 'Odkazy')
 AI_NOTICE = 'Upozornění: Tento dokument byl vytvořen s podporou umělé inteligence na základě slajdů a výkladu vyučujícího. Může obsahovat chyby nebo nepřesnosti. Bez doprovodných slajdů mohou být některé části nejasné nebo zavádějící.'
 LEGACY_AI_NOTICE = AI_NOTICE.replace('Tento dokument byl vytvořen', 'Toto shrnutí bylo vytvořeno')
 EMPTY_EXTRA = 'V přednášce nezazněla žádná významná témata nad rámec prezentace.'
 ASSETS = Path(__file__).resolve().parent.parent / 'assets'
 
 
-def parse_summary(text):
+def parse_summary(text, *, headings=HEADINGS, ai_notice=AI_NOTICE, empty_extra=EMPTY_EXTRA):
     """Return (kind, label, title, explanation); reject unsupported syntax."""
+    if not isinstance(headings, (list, tuple)) or len(headings) != len(HEADINGS):
+        raise ValueError('Popisky musí obsahovat čtyři názvy sekcí.')
+    for label in (*headings, ai_notice, empty_extra):
+        if not isinstance(label, str) or not label or label != label.strip() or len(label.splitlines()) != 1:
+            raise ValueError('Každý popisek musí být jeden neprázdný řádek textu.')
+    if len(set(headings)) != len(headings):
+        raise ValueError('Názvy sekcí musí být jedinečné.')
+    notices = (AI_NOTICE, LEGACY_AI_NOTICE, f'*{AI_NOTICE}*') if ai_notice == AI_NOTICE else (f'*{ai_notice}*',)
     blocks, section, count, terms = [], -1, 0, set()
     for lineno, line in enumerate(text.splitlines(), 1):
         if not line.strip():
             continue
         if line.startswith('# '):
             if section >= 0 and not count:
-                raise ValueError(f'Prázdná sekce: {HEADINGS[section]}')
+                raise ValueError(f'Prázdná sekce: {headings[section]}')
             section += 1
-            if section >= 3 or line != '# ' + HEADINGS[section]:
+            if section >= len(headings) or line != '# ' + headings[section]:
                 raise ValueError(f'Řádek {lineno}: nesprávný nadpis nebo pořadí sekcí.')
-            blocks.append(('heading', '', HEADINGS[section], ''))
+            blocks.append(('heading', '', headings[section], ''))
             count = 0
             continue
         if section < 0:
             raise ValueError('Dokument musí začínat prvním předepsaným nadpisem.')
-        if section == 0 and len(blocks) == 1 and line in (AI_NOTICE, LEGACY_AI_NOTICE, f'*{AI_NOTICE}*'):
+        if section == 0 and len(blocks) == 1 and line in notices:
             blocks.append(('notice' if line.startswith('*') else 'plain', '', line.strip('*'), ''))
             continue
-        if section == 1 and line == EMPTY_EXTRA:
+        if section == 1 and line == empty_extra:
             if count:
                 raise ValueError('Větu o chybějících doplněních nelze kombinovat se seznamem.')
             count = 1
@@ -50,9 +58,12 @@ def parse_summary(text):
         label, title, explanation = match.groups()
         if section < 2 and int(label) != count + 1:
             raise ValueError(f'Řádek {lineno}: číslování musí postupovat od 1 bez mezer.')
-        for value in (title, explanation):
+        if section == 3 and not re.fullmatch(r'(?:[A-Za-z][A-Za-z0-9+.-]*://|mailto:|www\.)[^\s<>`\\]+', explanation):
+            raise ValueError(f'Řádek {lineno}: za popiskem očekávám samotnou URL.')
+        for value in (title,) if section == 3 else (title, explanation):
             if value != value.strip() or re.search(r'[*_`$<>|\\]|\[[^\]]*\]\(|!\[', value):
                 raise ValueError(f'Řádek {lineno}: nepovolené formátování; používejte prostý text.')
+        for value in (title, explanation):
             if any(unicodedata.category(c) in ('Cc', 'Cf') for c in value):
                 raise ValueError(f'Řádek {lineno}: nepovolený řídicí či neviditelný znak.')
         if section == 2:
@@ -62,8 +73,9 @@ def parse_summary(text):
             terms.add(key)
         blocks.append(('item', label + '.' if section < 2 else '•', title, explanation))
         count += 1
-    if section != 2 or not count:
-        raise ValueError('Dokument musí obsahovat všechny tři neprázdné sekce.')
+    # The links section is present only when the slides contain links.
+    if section < 2 or not count:
+        raise ValueError('Dokument musí obsahovat alespoň první tři neprázdné sekce.')
     return blocks
 
 
@@ -138,9 +150,11 @@ def render(blocks, output):
         canvas.setFillColor(colors.HexColor(style['text_color']))
         canvas.drawCentredString(A4[0] / 2, style['footer_y_mm'] * mm, str(doc.page))
     margin = style['margin_mm'] * mm
+    first_heading = blocks[0][2]
+    title = 'Studijní shrnutí přednášky' if first_heading == HEADINGS[0] else first_heading
     doc = SimpleDocTemplate(str(output), pagesize=A4, leftMargin=margin, rightMargin=margin,
                             topMargin=margin, bottomMargin=margin,
-                            title='Studijní shrnutí přednášky', author='', invariant=1)
+                            title=title, author='', invariant=1)
     # Render footer after body, so the verifier can remove only the page number.
     doc.build(story, onFirstPage=lambda c, d: None, onLaterPages=lambda c, d: None,
               canvasmaker=_footer_canvas(footer))
@@ -162,13 +176,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('input', type=Path, help='Markdown podle specifikace skillu')
     parser.add_argument('output', type=Path, help='Nový výstupní PDF soubor')
+    parser.add_argument('--labels', type=Path, help='JSON s přeloženými nadpisy a pevnými texty')
     args = parser.parse_args()
     try:
         if args.output.suffix.lower() != '.pdf':
             raise ValueError('Výstup musí mít příponu .pdf.')
         if args.output.exists():
             raise ValueError('Výstup již existuje. Použijte novou dočasnou cestu; skript nepřepisuje soubory.')
-        blocks = parse_summary(args.input.read_text(encoding='utf-8'))
+        labels = {}
+        if args.labels:
+            labels = json.loads(args.labels.read_text(encoding='utf-8'))
+            if not isinstance(labels, dict) or labels.keys() != {'headings', 'ai_notice', 'empty_extra'}:
+                raise ValueError('JSON s popisky musí obsahovat klíče headings, ai_notice a empty_extra.')
+        blocks = parse_summary(args.input.read_text(encoding='utf-8'), **labels)
         with tempfile.TemporaryDirectory(prefix='lecture-pdf-') as tmp:
             pdf = Path(tmp) / 'summary.pdf'
             render(blocks, pdf)

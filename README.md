@@ -6,8 +6,8 @@ Skill:
 
 - použije zadanou prezentaci nebo vyhledá slajdy se stejným názvem jako nahrávka;
 - upozorní na nalezenou dvojici a při nejednoznačnosti nabídne výběr;
-- vytvoří český přepis pomocí [UWebASR](https://github.com/honzas83/uwebasr-skill);
-- připraví chronologické shrnutí, témata mimo prezentaci a abecední slovníček;
+- přepíše nahrávku odpovídajícím jazykovým modelem pomocí [UWebASR](https://github.com/honzas83/uwebasr-skill);
+- připraví shrnutí v jazyce výkladu včetně témat mimo prezentaci a abecedního slovníčku. Pokud slajdy obsahují odkazy, zahrne je také.
 - vytvoří `<název-prezentace>.summary.md` a `<název-prezentace>.summary.pdf` vedle PDF prezentace;
 - nepřepíše existující výstupy bez potvrzení;
 - po úspěšném zpracování odstraní dočasný přepis.
@@ -67,7 +67,9 @@ Po dokončení vzniknou:
 
 Výstupní složka a základ názvů se vždy odvozují od potvrzeného PDF prezentace, nikoli od nahrávky. Skill na konci odpovědi přidá klikatelné odkazy na oba výsledné soubory.
 
-Výchozím jazykem je čeština a používá se model `lindat/generic/cs/zipformer`. Jiný jazyk lze zadat přímo v požadavku:
+Žádost o použití skillu zahrnuje souhlas s odesláním nahrávky do UWebASR k přepisu. [Zásady ochrany dat UWebASR](https://uwebasr.zcu.cz/#:~:text=Data%20Privacy-,For%20all%20recognition,-models%20listed%20on)
+
+Model se vybírá podle jazyka výkladu, například `lindat/generic/en/zipformer` pro angličtinu. Jazyk lze uvést přímo v požadavku.
 
 ```text
 Použij $ai-summary-prednasek na recordings/lecture01.mp3. Přednáška je v angličtině.
@@ -75,13 +77,14 @@ Použij $ai-summary-prednasek na recordings/lecture01.mp3. Přednáška je v ang
 
 ## Struktura výstupu
 
-Markdown obsahuje právě tři části:
+Markdown obsahuje tři povinné části a podle obsahu slajdů čtvrtou.
 
 1. `Shrnutí hlavních bodů`
 2. `Co nenajdete v prezentaci`
 3. `Důležité pojmy`
+4. `Odkazy` pouze u prezentací, které obsahují URL. Odkazy mají krátké popisky a řadí se podle prvního výskytu na slajdech.
 
-Hned za prvním nadpisem je kurzívou upozornění na použití AI, možné chyby a potřebu doprovodných slajdů. Na výslovné vyžádání vzniká navíc `<název-prezentace>.summary.docx` se stejným obsahem; jeho vytvoření a vizuální ověření zajišťuje skill `$documents`.
+Názvy sekcí, jejich obsah a upozornění na AI jsou v jazyce výkladu. Hned za prvním nadpisem je kurzívou upozornění na použití AI, možné chyby a potřebu doprovodných slajdů. Na výslovné vyžádání vzniká navíc `<název-prezentace>.summary.docx` se stejným obsahem; jeho vytvoření a vizuální ověření zajišťuje skill `$documents`.
 
 Ostatní přednášky v projektu slouží pouze ke kontrole terminologie a opravě zjevných chyb přepisu. Do shrnutí se nesmí dostat obsah, který není doložen aktuální nahrávkou nebo aktuálními slajdy.
 
@@ -95,9 +98,11 @@ Použijte Python poskytovaný nástrojem Codex `load_workspace_dependencies`:
 <RUNTIME_PYTHON> <SKILL_DIR>/scripts/render_summary.py prednaska.summary.md nove-summary.pdf
 ```
 
+Pro jiný jazyk než češtinu předejte volbou `--labels` dočasný JSON s přeloženými nadpisy a pevnými texty podle specifikace.
+
 Skript odmítne existující cílový soubor. Pro povolenou náhradu nejprve vytvořte a vizuálně ověřte nové PDF pod dočasným názvem. Při chybě převodu nevzniká alternativně stylovaný dokument.
 
-Markdown má omezený formát: tři předepsané nadpisy, číslované seznamy či odrážky a pouze úvodní tučný název položky a kurzívu předepsaného upozornění. Každá položka je jeden řádek, další formátování, tabulky, kód, matematická sazba a Markdown odkazy nejsou povolené. Přesná pravidla uvádí [specifikace výstupu](references/specifikace-vystupu.md).
+Markdown má omezený formát: předepsané nadpisy, číslované seznamy či odrážky a pouze úvodní tučný název položky a kurzívu předepsaného upozornění. Každá položka je jeden řádek, další formátování, tabulky, kód, matematická sazba a Markdown odkazy nejsou povolené. Přesná pravidla uvádí [specifikace výstupu](references/specifikace-vystupu.md).
 
 Renderer lze ověřit pomocí standardního unittest ze stejného runtime:
 

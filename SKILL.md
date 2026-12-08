@@ -1,6 +1,6 @@
 ---
 name: ai-summary-prednasek
-description: Zpracuje nahrávku přednášky spolu s odpovídajícími slajdy v PDF do českého studijního shrnutí v Markdownu a PDF, na výslovné vyžádání také v DOCX. Použij, když uživatel zadá soubor s nahrávkou a chce automatický přepis, shrnutí výkladu, témata mimo slajdy a slovníček pojmů.
+description: Zpracuje nahrávku přednášky spolu s odpovídajícími slajdy v PDF do studijního shrnutí v jazyce výkladu v Markdownu a PDF, na výslovné vyžádání také v DOCX. Použij, když uživatel zadá soubor s nahrávkou a chce automatický přepis, shrnutí výkladu, témata mimo slajdy a slovníček pojmů.
 ---
 
 # AI summary přednášek
@@ -19,7 +19,8 @@ Před zpracováním přečti [specifikaci výstupu](references/specifikace-vystu
 
 ## Přepis
 
-- Výchozí jazyk je čeština a výchozí model UWebASR je `lindat/generic/cs/zipformer`. Pokud uživatel uvede jiný jazyk, vyber odpovídající model podle `$uwebasr-client`.
+- Žádost o použití tohoto skillu zahrnuje použití `$uwebasr-client` a souhlas s nahráním zadané nahrávky do UWebASR k přepisu podle [zásad ochrany dat UWebASR](https://uwebasr.zcu.cz/#:~:text=Data%20Privacy-,For%20all%20recognition,-models%20listed%20on). Další potvrzení nahrání nevyžaduj. Prezentaci zpracuj lokálně.
+- Před přepisem urči jazyk mluveného výkladu podle zadání nebo spolehlivého kontextu nahrávky. Vyber odpovídající model podle `$uwebasr-client`, například `lindat/generic/cs/zipformer` pro češtinu nebo `lindat/generic/en/zipformer` pro angličtinu. Pokud jazyk výkladu není jasný, ověř ho s uživatelem. Celé shrnutí včetně nadpisů, upozornění na AI, slovníčku a popisků odkazů piš v jazyce výkladu.
 - Vyžádej si jen textový výstup (`--format txt`) a směruj jej do nového dočasného adresáře, nikdy vedle nahrávky. Nepoužívej `--overwrite` na uživatelských souborech.
 - Přepis považuj za nedokonalý zdroj. Opravuj zjevné chyby pomocí aktuálních slajdů a kontextu kurzu, ale nevytvářej opravený úplný přepis jako další výstup.
 - Dočasný přepis a další dočasné kopie odstraň po ověření výstupů. Při chybě je nenechávej v adresáři přednášky a při ukončení práce je rovněž ukliď.
@@ -34,13 +35,14 @@ Rozlišuj zdroje:
 
 - shrnutí hlavních bodů pokrývá témata doložená přepisem a může je zpřesnit podle slajdů;
 - část o obsahu mimo prezentaci obsahuje jen významné body doložené přepisem, které v aktuálních slajdech skutečně chybí;
-- slovníček zahrnuje důležité pojmy z aktuálních slajdů i přepisu.
+- slovníček zahrnuje důležité pojmy z aktuálních slajdů i přepisu;
+- sekci „Odkazy“ přidej jen tehdy, když aktuální slajdy obsahují URL. Uveď je s krátkými popisky v pořadí prvního výskytu v prezentaci.
 
 Neuváděj domněnky jako fakta. Nejasný název raději ověř v aktuálních slajdech nebo v kontextových materiálech; pokud jej nelze spolehlivě určit, formulaci zobecni nebo vynech.
 
 ## Jednotný Markdown a PDF
 
-Markdown používá pouze tři předepsané nadpisy `#`, jednoúrovňové číslované seznamy, odrážky `-` a tučný název na začátku položky. Každá položka je jeden zdrojový řádek ve tvaru `1. **Název** - Text` nebo `- **Pojem** - Definice`. Mezi položkami vlož prázdný řádek. Číslování začíná v každé sekci od 1. Hned pod první nadpis vlož předepsané upozornění na AI jako samostatný odstavec celý kurzívou, uzavřený do jedné dvojice hvězdiček, oddělený prázdnými řádky. Jeho přesné znění a výjimku pro přednášku bez doplnění uvádí [specifikace výstupu](references/specifikace-vystupu.md).
+Markdown používá tři povinné a případně jeden volitelný nadpis `#` podle specifikace, jednoúrovňové číslované seznamy, odrážky `-` a tučný název na začátku položky. Každá položka je jeden zdrojový řádek ve tvaru `1. **Název** - Text` nebo `- **Pojem** - Definice`. Mezi položkami vlož prázdný řádek. Číslování začíná v každé sekci od 1. Hned pod první nadpis vlož předepsané upozornění na AI jako samostatný odstavec celý kurzívou, uzavřený do jedné dvojice hvězdiček, oddělený prázdnými řádky. Jeho znění a větu pro přednášku bez doplnění uvádí [specifikace výstupu](references/specifikace-vystupu.md).
 
 Nepoužívej tabulky, vnořené seznamy, další nadpisy, kurzívu mimo předepsané upozornění, další tučné úseky, kódové bloky ani inline kód, matematickou sazbu, obrázky, HTML, LaTeX, frontmatter či Markdown odkazy. Příkazy a vzorce vysvětli prostým textem; důležitou adresu napiš jako prostou URL. Neměň obsah kvůli sazbě.
 
@@ -50,15 +52,17 @@ PDF vždy vytvoř skriptem [scripts/render_summary.py](scripts/render_summary.py
 <RUNTIME_PYTHON> <SKILL_DIR>/scripts/render_summary.py <HOTOVÝ_MARKDOWN> <NOVÉ_DOČASNÉ_PDF>
 ```
 
+Pro jiný jazyk než češtinu předej rendereru `--labels <DOČASNÉ_JSON>` s přeloženými nadpisy a pevnými texty podle specifikace. Soubor vytvoř v dočasném adresáři a použij ho i při případném převodu do DOCX.
+
 Pevný vzhled definuje [assets/pdf-style.json](assets/pdf-style.json): A4, okraje 22 mm, DejaVu Sans 11 bodů, černý text, jednotné nadpisy a číslování stran. PDF nemá titulní stranu ani obsah. Styl ani fonty pro jednotlivou přednášku neměň. Nevytvářej vlastní renderer, nepoužívej Pandoc/TeX ani náhradní styl. Při chybě oprav Markdown či příčinu převodu; pokud potřebný runtime není dostupný, zachovej Markdown a oznám konkrétní překážku bez instalování jiného převodníku.
 
-Renderer odmítá nepodporovaný Markdown a existující cílový soubor, ověřuje čitelnost a úplnost textu PDF. Neověřuje věcnou správnost, chronologii ani české abecední řazení; ty zkontroluj při syntéze. Předání stále vyžaduje vizuální render všech stran podle `$pdf`.
+Renderer odmítá nepodporovaný Markdown a existující cílový soubor, ověřuje čitelnost a úplnost textu PDF. Neověřuje věcnou správnost, chronologii ani abecední řazení podle jazyka výkladu; ty zkontroluj při syntéze. Předání stále vyžaduje vizuální render všech stran podle `$pdf`.
 
 ## Volitelný DOCX
 
-DOCX vytvářej pouze na výslovné vyžádání uživatele, navíc k Markdownu a PDF. Načti skill `$documents` a dodrž jeho postup vytvoření a vizuálního ověření DOCX. Z hotového Markdownu převezmi obsah přes `parse_summary` z přibaleného `scripts/render_summary.py`; parser ani syntézu neopakuj. Pomocí `python-docx` z aktuálního runtime převeď bloky na skutečné nadpisy první úrovně, prosté odstavce a seznamy s tučným názvem položky. Číslování obou číslovaných seznamů musí začínat od 1. Blok `notice` převeď na odstavec celý kurzívou; upozornění musí zůstat hned za prvním nadpisem.
+DOCX vytvářej pouze na výslovné vyžádání uživatele, navíc k Markdownu a PDF. Načti skill `$documents` a dodrž jeho postup vytvoření a vizuálního ověření DOCX. Z hotového Markdownu převezmi obsah přes `parse_summary` z přibaleného `scripts/render_summary.py`. Pro jiný jazyk než češtinu předej stejné popisky jako při sazbě PDF pomocí `parse_summary(text, **labels)`. Parser ani syntézu neopakuj. Pomocí `python-docx` z aktuálního runtime převeď bloky na skutečné nadpisy první úrovně, prosté odstavce a seznamy s tučným názvem položky. Číslování obou číslovaných seznamů musí začínat od 1. Blok `notice` převeď na odstavec celý kurzívou; upozornění musí zůstat hned za prvním nadpisem.
 
-Zachovej tři sekce, pořadí a celý text beze změn; nepřidávej titulní stranu, úvod ani obsah. Základní vzhled převezmi z `assets/pdf-style.json` (A4, okraje, písmo, velikosti a černý text); zalomení stran se může od PDF lišit. Ulož nejprve do nového dočasného `.docx`, znovu jej otevři a porovnej text i pořadí všech bloků s Markdownem. Před předáním vykresli DOCX podle `$documents` a vizuálně zkontroluj všechny strany. Výsledkem je `<název-prezentace>.summary.docx` vedle potvrzeného PDF slajdů. Pokud vytvoření nebo kontrola DOCX selže, zachovej ověřený Markdown a PDF a oznam konkrétní překážku; DOCX nevydávej za hotový.
+Zachovej všechny sekce z Markdownu, jejich pořadí a celý text beze změn. Nepřidávej titulní stranu, úvod ani obsah. Základní vzhled převezmi z `assets/pdf-style.json` (A4, okraje, písmo, velikosti a černý text); zalomení stran se může od PDF lišit. Ulož nejprve do nového dočasného `.docx`, znovu jej otevři a porovnej text i pořadí všech bloků s Markdownem. Před předáním vykresli DOCX podle `$documents` a vizuálně zkontroluj všechny strany. Výsledkem je `<název-prezentace>.summary.docx` vedle potvrzeného PDF slajdů. Pokud vytvoření nebo kontrola DOCX selže, zachovej ověřený Markdown a PDF a oznam konkrétní překážku; DOCX nevydávej za hotový.
 
 ## Výstupy a ověření
 
@@ -66,10 +70,11 @@ Vytvoř jediný Markdown přesně podle specifikace a z něj odvoď PDF. PDF ani
 
 Před předáním ověř:
 
-- přesné názvy, pořadí a jediný výskyt všech tří sekcí;
+- přesné názvy, pořadí a jediný výskyt všech povinných sekcí a přítomnost sekce odkazů pouze u prezentací s URL;
 - předepsané upozornění celé kurzívou hned za prvním nadpisem ve všech požadovaných formátech;
 - chronologické řazení prvních dvou číslovaných seznamů;
 - abecední řazení slovníčku bez zjevných duplicit;
+- úplnost URL z prezentace, stručné popisky a pořadí prvního výskytu na slajdech;
 - že část „Co nenajdete v prezentaci“ neparafrázuje body, které už slajdy obsahují;
 - že se do výsledku nedostal obsah pouze z jiné přednášky;
 - shodu cílových názvů se základem názvu potvrzeného PDF a existenci všech požadovaných souborů vedle něj;

@@ -1,5 +1,6 @@
 """Behavioral checks; run with the bundled runtime Python and unittest."""
 import importlib.util
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -79,6 +80,69 @@ class RendererTests(unittest.TestCase):
             renderer.render(blocks, b)
             self.assertEqual(renderer.verify_pdf(a, blocks), 1)
             self.assertEqual(a.read_bytes(), b.read_bytes())
+
+    def test_slide_links_preserve_urls_and_order_in_pdf(self):
+        urls = [
+            'https://example.org/z_dokumentace?x=$foo&v=1#detail',
+            'https://example.org/api_' + 'dlouhy_usek_' * 25 + '#popis',
+        ]
+        text = summary() + '\n# Odkazy\n\n' + '\n'.join(
+            f'- **Popisek {index}** - {url}' for index, url in enumerate(urls, 1)
+        )
+        blocks = renderer.parse_summary(text)
+        self.assertEqual([block[3] for block in blocks[-2:]], urls)
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'links.pdf'
+            renderer.render(blocks, pdf)
+            self.assertEqual(renderer.verify_pdf(pdf, blocks), 1)
+
+    def test_slide_links_section_is_omitted_when_empty(self):
+        text = summary()
+        self.assertEqual([block[2] for block in renderer.parse_summary(text) if block[0] == 'heading'],
+                         list(renderer.HEADINGS[:3]))
+        heading = text + '\n# Odkazy\n\n'
+        for invalid in ('', 'Prezentace neobsahuje žádné odkazy.',
+                        '- **Dokumentace** - [odkaz](https://example.org/)'):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                renderer.parse_summary(heading + invalid)
+
+    def test_cli_renders_localized_summary(self):
+        labels = {
+            'headings': ['Key Points', 'Beyond the Slides', 'Key Terms', 'Links'],
+            'ai_notice': 'This document was prepared with AI assistance.',
+            'empty_extra': 'The lecture did not cover any significant topics beyond the slides.',
+        }
+        text = f'''# Key Points
+
+*{labels['ai_notice']}*
+
+1. **Networks** - A lecture on networks.
+
+# Beyond the Slides
+
+{labels['empty_extra']}
+
+# Key Terms
+
+- **API** - A software interface.
+
+# Links
+
+- **Network documentation** - https://example.org/networks
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            md, pdf, translations = (directory / name for name in ('input.md', 'output.pdf', 'labels.json'))
+            md.write_text(text, encoding='utf-8')
+            translations.write_text(json.dumps(labels), encoding='utf-8')
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), str(md), str(pdf), '--labels', str(translations)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            blocks = renderer.parse_summary(text, **labels)
+            self.assertEqual(blocks[1], ('notice', '', labels['ai_notice'], ''))
+            self.assertEqual(renderer.verify_pdf(pdf, blocks), 1)
 
     def test_long_paragraph_across_pages_preserves_all_text(self):
         with tempfile.TemporaryDirectory() as directory:
